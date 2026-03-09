@@ -1,147 +1,261 @@
-import * as THREE from 'https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.module.min.js';
+/**
+ * Project: <?= $domainTitle ?> — AI for humans
+ * Script: Main Interactive Logic
+ */
 
 document.addEventListener('DOMContentLoaded', () => {
     
-    // --- 1. Инициализация иконок ---
-    if (typeof lucide !== 'undefined') lucide.createIcons();
+    // 1. Инициализация внешних библиотек
+    // ---------------------------------------------------------
+    if (typeof lucide !== 'undefined') {
+        lucide.createIcons();
+    }
 
-    // --- 2. Мобильное меню («Бургер») ---
-    const burger = document.querySelector('.burger');
-    const mobileMenu = document.querySelector('.mobile-menu');
-    const closeMenu = document.querySelector('.mobile-menu__close');
-    const menuLinks = document.querySelectorAll('.mobile-menu__link');
+    if (typeof AOS !== 'undefined') {
+        AOS.init({
+            duration: 800,
+            easing: 'ease-out-cubic',
+            once: true,
+            offset: 50
+        });
+    }
 
-    const toggleMenu = () => mobileMenu.classList.toggle('mobile-menu--active');
+    // 2. Навигация и Мобильное меню
+    // ---------------------------------------------------------
+    const initNavigation = () => {
+        const burger = document.getElementById('burger-menu');
+        const mobileMenu = document.getElementById('mobile-overlay');
+        const navLinks = document.querySelectorAll('a[href^="#"]');
+        const header = document.querySelector('.header');
 
-    burger?.addEventListener('click', toggleMenu);
-    closeMenu?.addEventListener('click', toggleMenu);
-    menuLinks.forEach(link => link.addEventListener('click', toggleMenu));
+        // Плавный скролл
+        navLinks.forEach(link => {
+            link.addEventListener('click', function(e) {
+                e.preventDefault();
+                const targetId = this.getAttribute('href');
+                const targetElement = document.querySelector(targetId);
 
-    // --- 3. Header Scroll Effect ---
-    const header = document.querySelector('.header');
-    window.addEventListener('scroll', () => {
-        header?.classList.toggle('header--scrolled', window.scrollY > 50);
-    });
+                if (targetElement) {
+                    // Закрываем мобильное меню если оно открыто
+                    burger.classList.remove('active');
+                    mobileMenu.classList.remove('active');
+                    document.body.style.overflow = '';
 
-    // --- 4. Three.js Hero Scene ---
-    const initHeroScene = () => {
-        const container = document.getElementById('hero-canvas');
-        if (!container) return;
+                    const headerOffset = 80;
+                    const elementPosition = targetElement.getBoundingClientRect().top;
+                    const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
 
-        const scene = new THREE.Scene();
-        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 2000);
-        const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
-        renderer.setSize(window.innerWidth, window.innerHeight);
-        container.appendChild(renderer.domElement);
-
-        const geometry = new THREE.BufferGeometry();
-        const vertices = [];
-        for (let i = 0; i < 4000; i++) {
-            vertices.push(THREE.MathUtils.randFloatSpread(2000), THREE.MathUtils.randFloatSpread(2000), THREE.MathUtils.randFloatSpread(2000));
-        }
-        geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
-        const points = new THREE.Points(geometry, new THREE.PointsMaterial({ color: 0x635BFF, size: 2, transparent: true, opacity: 0.6 }));
-        scene.add(points);
-        camera.position.z = 1000;
-
-        let mouseX = 0, mouseY = 0;
-        document.addEventListener('mousemove', (e) => {
-            mouseX = (e.clientX - window.innerWidth / 2) / 150;
-            mouseY = (e.clientY - window.innerHeight / 2) / 150;
+                    window.scrollTo({
+                        top: offsetPosition,
+                        behavior: 'smooth'
+                    });
+                }
+            });
         });
 
-        const animate = () => {
-            requestAnimationFrame(animate);
-            points.rotation.x += 0.0005; points.rotation.y += 0.0005;
-            camera.position.x += (mouseX - camera.position.x) * 0.05;
-            camera.position.y += (-mouseY - camera.position.y) * 0.05;
-            camera.lookAt(scene.position);
-            renderer.render(scene, camera);
-        };
-        animate();
+        // Бургер-меню
+        if (burger && mobileMenu) {
+            burger.addEventListener('click', () => {
+                burger.classList.toggle('active');
+                mobileMenu.classList.toggle('active');
+                document.body.style.overflow = mobileMenu.classList.contains('active') ? 'hidden' : '';
+            });
+        }
+
+        // Эффект шапки при скролле
+        window.addEventListener('scroll', () => {
+            if (window.scrollY > 50) {
+                header.style.padding = '12px 0';
+                header.style.background = 'rgba(5, 5, 5, 0.9)';
+            } else {
+                header.style.padding = '20px 0';
+                header.style.background = 'transparent';
+            }
+        });
     };
 
-    // --- 5. Image Morphing (Strategies) ---
-    const initStrategyMorph = () => {
-        const items = document.querySelectorAll('.strategy-item');
-        const morphImg = document.querySelector('.morph-img');
-        const shapes = {
-            circle: 'circle(45% at 50% 50%)',
-            polygon: 'polygon(20% 0%, 80% 0%, 100% 100%, 0% 100%)',
-            blob: 'polygon(30% 0%, 70% 0%, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0% 70%, 0% 30%)'
+    // 3. Секция Hero: Анимация Ядра ИИ (Anime.js)
+    // ---------------------------------------------------------
+    const initHeroAnimation = () => {
+        const coreLayer = document.querySelector('.core-layer');
+        if (!coreLayer) return;
+
+        // Генерация частиц в SVG
+        const particlesContainer = document.querySelector('.core-particles');
+        if (particlesContainer) {
+            for (let i = 0; i < 25; i++) {
+                const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                circle.setAttribute("r", Math.random() * 1.5 + 0.5);
+                circle.setAttribute("fill", "#6366f1");
+                circle.classList.add("particle");
+                particlesContainer.appendChild(circle);
+            }
+        }
+
+        // Анимация морфинга
+        anime({
+            targets: '.core-layer',
+            d: [
+                { value: 'M44.7,-76.4C58.1,-69.2,69.2,-58.1,77.3,-44.7C85.4,-31.3,90.5,-15.7,90.1,-0.2C89.7,15.2,83.9,30.4,75.1,44.2C66.3,58,54.5,70.3,40.4,77.2C26.3,84.1,9.9,85.5,-6,84.5C-21.9,83.4,-37.4,79.9,-51,72.6C-64.6,65.3,-76.4,54.3,-83.4,40.7C-90.4,27.1,-92.7,10.9,-90.4,-4.6C-88.1,-20.1,-81.1,-34.9,-71.3,-47.5C-61.5,-60.1,-48.9,-70.5,-35.1,-77.4C-21.3,-84.3,-6.2,-87.7,8.8,-86.2C23.8,-84.7,31.3,-83.6,44.7,-76.4Z' },
+                { value: 'M40.3,-68.2C52.4,-61.1,62.5,-50.2,71.1,-37.9C79.7,-25.5,86.8,-11.8,87.4,2.2C88.1,16.2,82.3,30.4,73.1,42.5C63.9,54.6,51.3,64.6,37.3,71.4C23.3,78.2,7.9,81.8,-7.4,80.5C-22.8,79.2,-38.2,73,-51.1,63.4C-64,53.8,-74.5,40.8,-80.7,26C-86.8,11.3,-88.6,-5.2,-84.9,-20.2C-81.2,-35.3,-71.9,-48.8,-59.5,-57.1C-47.1,-65.4,-31.6,-68.4,-17.5,-71.3C-3.4,-74.2,9.3,-77,24.8,-75.4C40.3,-73.8,40.3,-75.3,40.3,-68.2Z' }
+            ],
+            easing: 'easeInOutSine',
+            duration: 6000,
+            direction: 'alternate',
+            loop: true
+        });
+
+        // Анимация частиц
+        anime({
+            targets: '.particle',
+            translateX: () => [0, anime.random(-100, 100)],
+            translateY: () => [0, anime.random(-100, 100)],
+            opacity: [0, 0.6, 0],
+            scale: () => [0, Math.random() * 2],
+            delay: anime.stagger(100),
+            duration: () => anime.random(4000, 7000),
+            loop: true,
+            easing: 'easeInOutQuad'
+        });
+
+        // Логотип
+        anime({
+            targets: '.logo__dot',
+            scale: [0, 1],
+            rotate: '1turn',
+            duration: 1500,
+            easing: 'easeInOutElastic(1, .6)'
+        });
+    };
+
+    // 4. Секция Обучение: Анимация таймлайна
+    // ---------------------------------------------------------
+    const initTimeline = () => {
+        const timeline = document.querySelector('.timeline');
+        const line = document.querySelector('.timeline__line');
+        if (!timeline || !line) return;
+
+        const updateTimeline = () => {
+            const rect = timeline.getBoundingClientRect();
+            const viewHeight = window.innerHeight;
+            
+            if (rect.top < viewHeight && rect.bottom > 0) {
+                const totalHeight = rect.height;
+                const progress = (viewHeight - rect.top) / (totalHeight + viewHeight * 0.2);
+                const scaleY = Math.min(Math.max(progress, 0), 1);
+                
+                line.style.transformOrigin = 'top';
+                line.style.transform = `translateX(-50%) scaleY(${scaleY})`;
+            }
         };
-        items.forEach(item => {
-            item.addEventListener('mouseenter', () => {
-                items.forEach(i => i.classList.remove('active'));
-                item.classList.add('active');
-                if(morphImg) morphImg.style.clipPath = shapes[item.dataset.shape] || shapes.circle;
+
+        window.addEventListener('scroll', updateTimeline);
+        updateTimeline();
+    };
+
+    // 5. FAQ: Аккордеон
+    // ---------------------------------------------------------
+    const initFaq = () => {
+        const faqItems = document.querySelectorAll('.faq__item');
+        faqItems.forEach(item => {
+            const trigger = item.querySelector('.faq__trigger');
+            trigger.addEventListener('click', () => {
+                const isActive = item.classList.contains('active');
+                faqItems.forEach(i => i.classList.remove('active'));
+                if (!isActive) item.classList.add('active');
             });
         });
     };
 
-    // --- 6. Контактная форма + Валидация телефона + Капча ---
+    // 6. Форма Контактов и Капча
+    // ---------------------------------------------------------
     const initContactForm = () => {
-        const form = document.getElementById('ajax-form');
-        const phoneInput = document.getElementById('phone');
-        const questionEl = document.getElementById('captcha-question');
-        const messageEl = document.getElementById('form-message');
-
+        const form = document.getElementById('ai-contact-form');
         if (!form) return;
 
-        // Валидация телефона (только цифры и +)
-        phoneInput?.addEventListener('input', (e) => {
-            e.target.value = e.target.value.replace(/[^\d+]/g, '');
-        });
+        const phoneInput = document.getElementById('phone-input');
+        const captchaQ = document.getElementById('captcha-question');
+        const captchaA = document.getElementById('captcha-answer');
+        const successMsg = document.getElementById('form-success');
 
         // Генерация капчи
-        let n1 = Math.floor(Math.random() * 10), n2 = Math.floor(Math.random() * 10);
-        if(questionEl) questionEl.textContent = `${n1} + ${n2}`;
+        const n1 = Math.floor(Math.random() * 10) + 1;
+        const n2 = Math.floor(Math.random() * 10) + 1;
+        const result = n1 + n2;
+        if (captchaQ) captchaQ.innerText = `${n1} + ${n2} = `;
 
-        form.addEventListener('submit', async (e) => {
+        // Валидация телефона
+        phoneInput?.addEventListener('input', (e) => {
+            e.target.value = e.target.value.replace(/[^0-9+]/g, '');
+        });
+
+        form.addEventListener('submit', (e) => {
             e.preventDefault();
-            const answer = parseInt(document.getElementById('captcha-answer').value);
-            if (answer !== (n1 + n2)) {
-                messageEl.textContent = "Ошибка капчи!";
-                messageEl.className = "form-message error";
+
+            if (parseInt(captchaA.value) !== result) {
+                captchaA.style.borderColor = '#ff4d4d';
                 return;
             }
 
             const btn = form.querySelector('button');
-            btn.disabled = true; btn.textContent = "Отправка...";
+            const originalText = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<span>Отправка...</span>';
 
-            await new Promise(r => setTimeout(r, 1500)); // Имитация AJAX
-            
-            messageEl.textContent = "Успешно отправлено!";
-            messageEl.className = "form-message success";
-            form.reset();
-            btn.disabled = false; btn.innerHTML = 'Отправить запрос <i data-lucide="send"></i>';
-            if (typeof lucide !== 'undefined') lucide.createIcons();
+            // Имитация AJAX
+            setTimeout(() => {
+                form.style.opacity = '0';
+                setTimeout(() => {
+                    form.style.display = 'none';
+                    successMsg.style.display = 'block';
+                    anime({
+                        targets: successMsg,
+                        translateY: [20, 0],
+                        opacity: [0, 1],
+                        easing: 'easeOutExpo'
+                    });
+                }, 400);
+            }, 1500);
         });
     };
 
-    // --- 7. Cookie Popup ---
-    const initCookiePopup = () => {
+    // 7. Cookie Popup
+    // ---------------------------------------------------------
+    const initCookies = () => {
         const popup = document.getElementById('cookie-popup');
-        const acceptBtn = document.getElementById('cookie-accept');
-        if (!localStorage.getItem('cookies_accepted')) {
-            setTimeout(() => popup?.classList.add('cookie-popup--active'), 2000);
+        const acceptBtn = document.getElementById('accept-cookies');
+
+        if (!localStorage.getItem('cookies-accepted') && popup) {
+            setTimeout(() => popup.classList.add('active'), 2500);
         }
+
         acceptBtn?.addEventListener('click', () => {
-            localStorage.setItem('cookies_accepted', 'true');
-            popup?.classList.remove('cookie-popup--active');
+            localStorage.setItem('cookies-accepted', 'true');
+            popup.classList.remove('active');
         });
     };
 
-    // --- Запуск ---
-    initHeroScene();
-    initStrategyMorph();
-    initContactForm();
-    initCookiePopup();
-    if (typeof Swiper !== 'undefined') {
-        new Swiper('.insights-slider', {
-            slidesPerView: 1, spaceBetween: 30, loop: true,
-            navigation: { nextEl: '.swiper-button-next-custom', prevEl: '.swiper-button-prev-custom' },
-            breakpoints: { 768: { slidesPerView: 2 }, 1024: { slidesPerView: 3 } }
+    // 8. Эффект слежения за курсором для карточек
+    // ---------------------------------------------------------
+    const initCardEffects = () => {
+        const cards = document.querySelectorAll('.feature-card');
+        cards.forEach(card => {
+            card.addEventListener('mousemove', (e) => {
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                card.style.setProperty('--mouse-x', `${x}px`);
+                card.style.setProperty('--mouse-y', `${y}px`);
+            });
         });
-    }
+    };
+
+    // Запуск всех модулей
+    initNavigation();
+    initHeroAnimation();
+    initTimeline();
+    initFaq();
+    initContactForm();
+    initCookies();
+    initCardEffects();
 });
